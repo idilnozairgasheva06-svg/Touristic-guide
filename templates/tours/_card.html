@@ -1,0 +1,12 @@
+{# One tour card. Used on: home, tours, category, guide page, favorites, tour page #}
+<article class="card">
+    <a class="card-photo" href="{% url 'tour-detail' tour.pk %}" tabindex="-1" aria-hidden="true">
+        <img src="{{ tour.photo.url }}" alt="" loading="lazy">
+    </a>
+    <div class="card-body">
+        <p class="card-place">{{ tour.get_city_display }}<span class="tag">{{ tour.category.name }}</span></p>
+        <h3><a href="{% url 'tour-detail' tour.pk %}">{{ tour.title }}</a></h3>
+        <p class="card-dates">{{ tour.start_date|date:'j M Y' }}, {{ tour.days }} day{{ tour.days|pluralize }}</p>
+        <p class="price">€{{ tour.price }} <small>per person</small></p>
+    </div>
+</article>

@@ -1,0 +1,75 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Tours in Italy{% endblock %} | TourGo</title>
+    <link rel="icon" href="{% static 'img/sun.svg' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<header class="navbar">
+    <div class="container navbar-row">
+        <a class="logo" href="{% url 'home' %}"><img src="{% static 'img/sun.svg' %}" alt="" width="38" height="38">TourGo</a>
+
+        <!-- The menu button for phones. A checkbox opens the menu, no JavaScript -->
+        <input type="checkbox" id="menu-toggle" class="menu-toggle" aria-label="Open the menu">
+        <label for="menu-toggle" class="menu-button">Menu</label>
+
+        <nav class="menu">
+            <a href="{% url 'tour-list' %}">Tours</a>
+            <a href="{% url 'categories' %}">Categories</a>
+            <a href="{% url 'stats' %}">Stats</a>
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'favorites' %}">Favorites</a>
+                <a href="{% url 'my-bookings' %}">My bookings</a>
+                <!-- "with" saves the number, so the query runs one time -->
+                {% with waiting=user.pending_bookings_count %}
+                    <a href="{% url 'guide-bookings' %}">📥 Bookings{% if waiting %} <span class="counter">({{ waiting }})</span>{% endif %}</a>
+                {% endwith %}
+                <a href="{% url 'my-tours' %}">My tours</a>
+                <a href="{% url 'profile' %}">Profile</a>
+                <!-- Logout changes something, so it is POST, not a link -->
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="menu-link">Logout</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a href="{% url 'register' %}">Register</a>
+            {% endif %}
+            <a class="btn btn-small" href="{% url 'tour-create' %}">Create a tour</a>
+        </nav>
+    </div>
+</header>
+
+<!-- Messages from the views: messages.success(...), messages.error(...) -->
+{% if messages %}
+    <div class="container messages">
+        {% for message in messages %}
+            <p class="message message-{{ message.tags }}" role="status">{{ message }}</p>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+    <div class="container footer-row">
+        <p class="footer-logo">TourGo</p>
+        <p>Small tours in Italy, led by people who live there.</p>
+        <nav>
+            <a href="{% url 'tour-list' %}">Tours</a>
+            <a href="{% url 'categories' %}">Categories</a>
+            <a href="{% url 'stats' %}">Stats</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

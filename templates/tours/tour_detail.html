@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load tour_tags %}
+{% block title %}{{ tour.title }}{% endblock %}
+{% block content %}
+<div class="container section">
+    <div class="tour-photo">
+        <img src="{{ tour.photo.url }}" alt="{{ tour.title }}">
+        <div class="badges">
+            {% if seats_left <= 0 %}<span class="badge badge-big badge-orange">FULL</span>{% endif %}
+            {% if not tour.is_open %}<span class="badge badge-big badge-brown">CLOSED</span>{% endif %}
+            {% if tour.is_finished %}<span class="badge badge-big badge-gray">FINISHED</span>{% endif %}
+        </div>
+    </div>
+
+    <div class="tour-layout">
+        <!-- Left side: about the tour -->
+        <div>
+            <h1>{{ tour.title }}</h1>
+            <p class="rating-line">
+                {% if rating.count %}
+                    <span class="stars">{{ rating.avg|stars }}</span> {{ rating.avg|floatformat:1 }} ({{ rating.count }} review{{ rating.count|pluralize }})
+                {% else %}
+                    No reviews yet
+                {% endif %}
+            </p>
+
+            <dl class="facts">
+                <div><dt>City</dt><dd>{{ tour.get_city_display }}</dd></div>
+                <div><dt>Starts</dt><dd>{{ tour.start_date|date:'j M Y' }}</dd></div>
+                <div><dt>Days</dt><dd>{{ tour.days }}</dd></div>
+                <div><dt>Category</dt><dd><a href="{% url 'category-detail' tour.category.pk %}">{{ tour.category.name }}</a></dd></div>
+                <div><dt>Views</dt><dd>{{ tour.views }}</dd></div>
+                <div><dt>Saved by</dt><dd>{{ tour.favorited_by.count }}</dd></div>
+            </dl>
+
+            <div class="text">{{ tour.description|linebreaks }}</div>
+
+            <h2>Reviews</h2>
+            {% if can_review %}
+                <form class="panel" method="post" action="{% url 'review-create' tour.pk %}">
+                    {% csrf_token %}
+                    <h3>How was it?</h3>
+                    {% include '_form_fields.html' with form=review_form %}
+                    <button class="btn">Publish review</button>
+                </form>
+            {% endif %}
+
+            {% for review in reviews %}
+                <article class="review">
+                    {% include '_avatar.html' with person=review.author %}
+                    <div>
+                        <p><b>{{ review.author.username }}</b> <span class="muted">{{ review.created_at|date:'j M Y' }}</span></p>
+                        <p class="stars">{{ review.rating|stars }}</p>
+                        <p>{{ review.text|linebreaksbr }}</p>
+                        {% if review.author == user %}
+                            <form method="post" action="{% url 'review-delete' review.pk %}">
+                                {% csrf_token %}
+                                <button class="btn btn-small btn-light">Delete my review</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </article>
+            {% empty %}
+                <p class="empty">No reviews yet. They appear here after the first trip.</p>
+            {% endfor %}
+        </div>
+
+        <!-- Right side: price, booking and guide -->
+        <aside>
+            <div class="panel">
+                <p class="price price-big">€{{ tour.price }} <small>per person</small></p>
+                <p><b>{{ seats_left }} of {{ tour.seats }}</b> seats left</p>
+                <progress class="seats" max="{{ tour.seats }}" value="{{ seats_left }}">{{ seats_left }} of {{ tour.seats }}</progress>
+
+                {% if is_guide %}
+                    <div class="stack">
+                        <a class="btn" href="{% url 'tour-update' tour.pk %}">Edit</a>
+                        <form method="post" action="{% url 'tour-open' tour.pk %}">
+                            {% csrf_token %}
+                            <button class="btn btn-teal">{% if tour.is_open %}Close booking{% else %}Open booking{% endif %}</button>
+                        </form>
+                        <a class="btn btn-light" href="{% url 'tour-delete' tour.pk %}">Delete</a>
+                    </div>
+                {% elif can_book %}
+                    <form class="stack" method="post" action="{% url 'booking-create' tour.pk %}">
+                        {% csrf_token %}
+                        {% include '_form_fields.html' with form=booking_form %}
+                        <button class="btn">Book seats</button>
+                    </form>
+                {% elif my_booking %}
+                    <p>You booked {{ my_booking.people }} seat{{ my_booking.people|pluralize }}.
+                        <span class="badge badge-{{ my_booking.status }}">{{ my_booking.get_status_display }}</span></p>
+                    <a class="btn btn-teal" href="{% url 'my-bookings' %}">My bookings</a>
+                {% elif not user.is_authenticated %}
+                    <!-- ?next= brings the user back to this tour after login -->
+                    <a class="btn" href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in to book</a>
+                {% else %}
+                    <p class="muted">Booking is not possible for this tour now.</p>
+                {% endif %}
+
+                {% if user.is_authenticated and not is_guide %}
+                    <form class="stack" method="post" action="{% url 'favorite-toggle' tour.pk %}">
+                        {% csrf_token %}
+                        <button class="btn btn-light">{% if is_favorite %}💔 Remove{% else %}❤️ Save{% endif %}</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div class="panel panel-aqua">
+                <h3>Your guide</h3>
+                <div class="person">
+                    {% include '_avatar.html' with person=tour.guide %}
+                    <p><b>{{ tour.guide.get_full_name|default:tour.guide.username }}</b><br>
+                        {% if tour.guide.city %}{{ tour.guide.get_city_display }}{% endif %}</p>
+                </div>
+                {% if tour.guide.phone %}<p>Phone: <a href="tel:{{ tour.guide.phone }}">{{ tour.guide.phone }}</a></p>{% endif %}
+                <p>
+                    {% if guide_rating.count %}
+                        <span class="stars">{{ guide_rating.avg|stars }}</span> {{ guide_rating.avg|floatformat:1 }} for all tours
+                    {% else %}
+                        No reviews for this guide yet
+                    {% endif %}
+                </p>
+                <a href="{% url 'guide-detail' tour.guide.pk %}">Open the guide page</a>
+            </div>
+        </aside>
+    </div>
+
+    {% if other_tours %}
+        <h2>Other tours from this guide</h2>
+        <div class="grid grid-4">
+            {% for tour in other_tours %}
+                {% include 'tours/_card.html' %}
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

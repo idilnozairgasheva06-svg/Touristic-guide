@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="container section">
+    <h1>Categories</h1>
+    <div class="grid tiles">
+        {% for category in categories %}
+            <a class="tile" href="{% url 'category-detail' category.pk %}">
+                <h2>{{ category.name }}</h2>
+                <p>{{ category.tours_count }} tour{{ category.tours_count|pluralize }}{% if category.avg_price %}, €{{ category.avg_price|floatformat:0 }} on average{% endif %}</p>
+            </a>
+        {% empty %}
+            <p class="empty">There are no categories yet.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

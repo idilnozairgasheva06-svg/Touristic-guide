@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Tours in Italy{% endblock %}
+{% block content %}
+
+<section class="hero">
+    <div class="container hero-row">
+        <div>
+            <h1>See Italy with someone who lives there</h1>
+            <p class="lead">Small tours from Milan to Palermo. Pick a date, book your seats, and a local guide meets you.</p>
+            <!-- GET form: sends the user to /tours/?q=... -->
+            <form class="search" action="{% url 'tour-list' %}" method="get">
+                <input type="search" name="q" placeholder="Venice, wine, Vesuvius" aria-label="Search tours by title">
+                <button class="btn">Search</button>
+            </form>
+        </div>
+        <img class="hero-art" src="{% static 'img/hero.svg' %}" alt="Stickers: a sun, the tower of Pisa, a lemon, a coffee pot, a gelato and a sailing boat" width="650" height="610">
+    </div>
+</section>
+
+<section class="container section">
+    <div class="section-head">
+        <h2>Leaving soon</h2>
+        <a href="{% url 'tour-list' %}">See all tours</a>
+    </div>
+    <div class="grid grid-3">
+        {% for tour in nearest_tours %}
+            {% include 'tours/_card.html' %}
+        {% empty %}
+            <p class="empty">There are no tours yet. Be the first guide!</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="band">
+    <div class="container section">
+        <h2>Choose what you like</h2>
+        <div class="pills">
+            {% for category in categories %}
+                <a class="pill" href="{% url 'category-detail' category.pk %}">{{ category.name }} <b>{{ category.tours_count }}</b></a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="container section">
+    <h2>Most viewed</h2>
+    <div class="grid grid-4">
+        {% for tour in popular_tours %}
+            {% include 'tours/_card.html' %}
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

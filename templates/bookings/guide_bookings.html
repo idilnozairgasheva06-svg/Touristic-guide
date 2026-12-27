@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Bookings for my tours{% endblock %}
+{% block content %}
+<div class="container section">
+    <h1>Bookings for my tours</h1>
+
+    <nav class="pills tabs" aria-label="Booking status">
+        <a class="pill{% if not status %} active{% endif %}" href="{% url 'guide-bookings' %}">All</a>
+        {% for value, name in tabs %}
+            <a class="pill{% if status == value %} active{% endif %}" href="{% url 'guide-bookings' %}?status={{ value }}">{{ name }}</a>
+        {% endfor %}
+    </nav>
+
+    {% for booking in bookings %}
+        <article class="row">
+            <div class="row-main">
+                <h3><a href="{% url 'tour-detail' booking.tour.pk %}">{{ booking.tour.title }}</a></h3>
+                <p class="muted">{{ booking.user.username }}, <a href="tel:{{ booking.phone }}">{{ booking.phone }}</a>, booked {{ booking.created_at|date:'j M Y' }}</p>
+            </div>
+            <p>{{ booking.people }} {{ booking.people|pluralize:'person,people' }}</p>
+            <p class="price">€{{ booking.total_price }}</p>
+            <p><span class="badge badge-{{ booking.status }}">{{ booking.get_status_display }}</span></p>
+            <div class="row-buttons">
+                {% if booking.status == 'pending' %}
+                    <!-- Two small forms. The hidden input says which status to set -->
+                    <form method="post" action="{% url 'booking-status' booking.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="confirmed">
+                        <button class="btn btn-small btn-teal">Confirm</button>
+                    </form>
+                    <form method="post" action="{% url 'booking-status' booking.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="cancelled">
+                        <button class="btn btn-small btn-light">Cancel</button>
+                    </form>
+                {% endif %}
+            </div>
+        </article>
+    {% empty %}
+        <p class="empty">No bookings here.</p>
+    {% endfor %}
+</div>
+{% endblock %}

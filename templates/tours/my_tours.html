@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}My tours{% endblock %}
+{% block content %}
+<div class="container section">
+    <div class="section-head">
+        <h1>My tours</h1>
+        <a class="btn" href="{% url 'tour-create' %}">Create a tour</a>
+    </div>
+
+    <dl class="facts">
+        <div><dt>Total tours</dt><dd>{{ stats.count }}</dd></div>
+        <div><dt>Total views</dt><dd>{{ stats.views|default:0 }}</dd></div>
+        <div><dt>Confirmed travelers</dt><dd>{{ travelers }}</dd></div>
+        <div><dt>Average price</dt><dd>€{{ stats.avg_price|default:0|floatformat:0 }}</dd></div>
+    </dl>
+
+    <div class="grid">
+        {% for tour in tours %}
+            <!-- Past and closed tours are gray -->
+            <article class="card{% if tour.is_finished or not tour.is_open %} card-gray{% endif %}">
+                <a class="card-photo" href="{% url 'tour-detail' tour.pk %}" tabindex="-1" aria-hidden="true">
+                    <img src="{{ tour.photo.url }}" alt="" loading="lazy">
+                </a>
+                <div class="card-body">
+                    <p class="card-place">{{ tour.get_city_display }}
+                        {% if tour.free_seats <= 0 %}<span class="badge badge-orange">FULL</span>{% endif %}
+                        {% if not tour.is_open %}<span class="badge badge-brown">CLOSED</span>{% endif %}
+                        {% if tour.is_finished %}<span class="badge badge-gray">FINISHED</span>{% endif %}
+                    </p>
+                    <h3><a href="{% url 'tour-detail' tour.pk %}">{{ tour.title }}</a></h3>
+                    <p class="card-dates">{{ tour.start_date|date:'j M Y' }}, {{ tour.days }} day{{ tour.days|pluralize }}, €{{ tour.price }}</p>
+                    <p><b>{{ tour.free_seats }} of {{ tour.seats }}</b> seats left</p>
+                    <div class="buttons">
+                        <a class="btn btn-small" href="{% url 'tour-update' tour.pk %}">Edit</a>
+                        <form method="post" action="{% url 'tour-open' tour.pk %}">
+                            {% csrf_token %}
+                            <button class="btn btn-small btn-teal">{% if tour.is_open %}Close{% else %}Open{% endif %}</button>
+                        </form>
+                        <a class="btn btn-small btn-light" href="{% url 'tour-delete' tour.pk %}">Delete</a>
+                    </div>
+                </div>
+            </article>
+        {% empty %}
+            <p class="empty">You have no tours yet. Create the first one!</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

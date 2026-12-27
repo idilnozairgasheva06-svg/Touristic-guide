@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Favorites{% endblock %}
+{% block content %}
+<div class="container section">
+    <h1>Favorites</h1>
+    <div class="grid">
+        {% for favorite in favorites %}
+            <div class="card-with-button">
+                {% include 'tours/_card.html' with tour=favorite.tour %}
+                <form method="post" action="{% url 'favorite-toggle' favorite.tour.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-small btn-light">💔 Remove</button>
+                </form>
+            </div>
+        {% empty %}
+            <p class="empty">You have no favorites yet. Open a tour and press "❤️ Save".</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

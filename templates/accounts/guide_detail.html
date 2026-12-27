@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load tour_tags %}
+{% block title %}{{ guide.username }}{% endblock %}
+{% block content %}
+<div class="container section">
+    <div class="profile-head">
+        {% include '_avatar.html' with person=guide size='avatar-big' %}
+        <div>
+            <h1>{{ guide.username }}</h1>
+            <p class="lead">{% if guide.city %}{{ guide.get_city_display }}, {% endif %}on TourGo since {{ guide.date_joined|date:'F Y' }}</p>
+            {% if rating.count %}
+                <p><span class="stars">{{ rating.avg|stars }}</span> {{ rating.avg|floatformat:1 }} ({{ rating.count }} review{{ rating.count|pluralize }})</p>
+            {% else %}
+                <p>No reviews yet</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if guide.bio %}<div class="text">{{ guide.bio|linebreaks }}</div>{% endif %}
+
+    <dl class="facts">
+        <div><dt>All tours</dt><dd>{{ tours_count }}</dd></div>
+        <div><dt>Confirmed travelers</dt><dd>{{ travelers }}</dd></div>
+    </dl>
+
+    <h2>Upcoming tours</h2>
+    <div class="grid">
+        {% for tour in upcoming_tours %}
+            {% include 'tours/_card.html' %}
+        {% empty %}
+            <p class="empty">No upcoming tours now.</p>
+        {% endfor %}
+    </div>
+
+    <h2>Last reviews</h2>
+    {% for review in last_reviews %}
+        <article class="review">
+            {% include '_avatar.html' with person=review.author %}
+            <div>
+                <p><b>{{ review.author.username }}</b> about <a href="{% url 'tour-detail' review.tour.pk %}">{{ review.tour.title }}</a></p>
+                <p class="stars">{{ review.rating|stars }}</p>
+                <p>{{ review.text|linebreaksbr }}</p>
+            </div>
+        </article>
+    {% empty %}
+        <p class="empty">No reviews yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<div class="container section">
+    <h1>My bookings</h1>
+    {% for booking in bookings %}
+        <article class="row">
+            <div class="row-main">
+                <h3><a href="{% url 'tour-detail' booking.tour.pk %}">{{ booking.tour.title }}</a></h3>
+                <p class="muted">{{ booking.tour.start_date|date:'j M Y' }}, guide {{ booking.tour.guide.username }}</p>
+            </div>
+            <p>{{ booking.people }} {{ booking.people|pluralize:'person,people' }}</p>
+            <p class="price">€{{ booking.total_price }}</p>
+            <p><span class="badge badge-{{ booking.status }}">{{ booking.get_status_display }}</span></p>
+            <div class="row-buttons">
+                {% if booking.status == 'pending' %}
+                    <form method="post" action="{% url 'booking-cancel' booking.pk %}">
+                        {% csrf_token %}
+                        <button class="btn btn-small btn-light">Cancel</button>
+                    </form>
+                {% endif %}
+            </div>
+        </article>
+    {% empty %}
+        <p class="empty">You have no bookings yet. <a href="{% url 'tour-list' %}">Find a tour</a></p>
+    {% endfor %}
+</div>
+{% endblock %}

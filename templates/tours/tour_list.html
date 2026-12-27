@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}All tours{% endblock %}
+{% block content %}
+<div class="container section">
+    <h1>All tours</h1>
+
+    <div class="list-layout">
+        <!-- The sort select is inside the same form, so filters are not lost after sorting -->
+        <form class="filters" method="get">
+            {% include '_form_fields.html' %}
+            <button class="btn">Show tours</button>
+            <a class="btn btn-light" href="{% url 'tour-list' %}">Clear</a>
+        </form>
+
+        <div>
+            {% if stats.count %}
+                <dl class="facts">
+                    <div><dt>Found</dt><dd>{{ stats.count }}</dd></div>
+                    <div><dt>Min price</dt><dd>€{{ stats.min_price }}</dd></div>
+                    <div><dt>Max price</dt><dd>€{{ stats.max_price }}</dd></div>
+                    <div><dt>Average price</dt><dd>€{{ stats.avg_price|floatformat:0 }}</dd></div>
+                    <div><dt>Average days</dt><dd>{{ stats.avg_days|floatformat:1 }}</dd></div>
+                </dl>
+            {% endif %}
+
+            <div class="grid">
+                {% for tour in page %}
+                    {% include 'tours/_card.html' %}
+                {% empty %}
+                    <p class="empty">Nothing found. Try another city or a higher price.</p>
+                {% endfor %}
+            </div>
+
+            {% if page.paginator.num_pages > 1 %}
+                <!-- params = all chosen filters, so they still work on page 2 -->
+                <nav class="pages" aria-label="Pages">
+                    {% for number in page.paginator.page_range %}
+                        <a href="?{% if params %}{{ params }}&amp;{% endif %}page={{ number }}" {% if number == page.number %}class="active" aria-current="page"{% endif %}>{{ number }}</a>
+                    {% endfor %}
+                </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

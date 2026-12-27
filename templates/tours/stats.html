@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load tour_tags %}
+{% block title %}Statistics{% endblock %}
+{% block content %}
+<div class="container section">
+    <h1>TourGo in numbers</h1>
+
+    <dl class="facts facts-big">
+        <div><dt>All tours</dt><dd>{{ tours_count }}</dd></div>
+        <div><dt>Upcoming tours</dt><dd>{{ upcoming_count }}</dd></div>
+        <div><dt>Confirmed bookings</dt><dd>{{ bookings_count }}</dd></div>
+        <div><dt>Travelers</dt><dd>{{ travelers }}</dd></div>
+        <div><dt>Average price</dt><dd>€{{ avg_price|default:0|floatformat:0 }}</dd></div>
+    </dl>
+
+    <div class="stats-grid">
+        <section class="panel">
+            <h2>Categories</h2>
+            <table>
+                <tr><th>Category</th><th class="number">Tours</th><th class="number">Average price</th></tr>
+                {% for category in categories %}
+                    <tr>
+                        <td><a href="{% url 'category-detail' category.pk %}">{{ category.name }}</a></td>
+                        <td class="number">{{ category.tours_count }}</td>
+                        <td class="number">{% if category.avg_price %}€{{ category.avg_price|floatformat:0 }}{% else %}none{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+        </section>
+
+        <section class="panel">
+            <h2>Cities</h2>
+            <!-- progress draws the bar. The biggest city is first, so it is the max -->
+            <table>
+                {% for city in cities %}
+                    <tr>
+                        <td>{{ city.name }}</td>
+                        <td class="wide"><progress max="{{ cities.0.total }}" value="{{ city.total }}">{{ city.total }}</progress></td>
+                        <td class="number">{{ city.total }}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+        </section>
+
+        <section class="panel">
+            <h2>Guides with the most tours</h2>
+            <ol class="top">
+                {% for guide in top_guides %}
+                    <li>{% include '_avatar.html' with person=guide size='avatar-small' %}
+                        <a href="{% url 'guide-detail' guide.pk %}">{{ guide.username }}</a> <b>{{ guide.tours_count }}</b></li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <section class="panel">
+            <h2>Best rated tours</h2>
+            <ol class="top">
+                {% for tour in top_rated %}
+                    <li><a href="{% url 'tour-detail' tour.pk %}">{{ tour.title }}</a>
+                        <span class="nowrap"><span class="stars">{{ tour.avg_rating|stars }}</span> <b>{{ tour.avg_rating|floatformat:1 }}</b></span></li>
+                {% empty %}
+                    <li>No reviews yet</li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <section class="panel">
+            <h2>Most booked tours</h2>
+            <ol class="top">
+                {% for tour in most_booked %}
+                    <li><a href="{% url 'tour-detail' tour.pk %}">{{ tour.title }}</a> <b>{{ tour.bookings_count }}</b></li>
+                {% empty %}
+                    <li>No bookings yet</li>
+                {% endfor %}
+            </ol>
+        </section>
+    </div>
+</div>
+{% endblock %}

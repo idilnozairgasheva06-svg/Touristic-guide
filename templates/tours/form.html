@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="container section narrow">
+    <h1>{{ title }}</h1>
+    <!-- enctype is needed for the photo. Without it request.FILES is empty -->
+    <form class="panel form-grid" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% include '_form_fields.html' %}
+        <div class="buttons">
+            <button class="btn">{{ button }}</button>
+            <a class="btn btn-light" href="{% url 'my-tours' %}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

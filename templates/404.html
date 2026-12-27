@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<div class="container section">
+    <h1>This page is not on the map</h1>
+    <p class="lead">The tour could be deleted, or the link has a mistake.</p>
+    <a class="btn" href="{% url 'tour-list' %}">See all tours</a>
+</div>
+{% endblock %}

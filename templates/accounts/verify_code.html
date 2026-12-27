@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Confirm your email{% endblock %}
+{% block content %}
+<div class="container section small">
+    <h1>Confirm your email</h1>
+    <p class="lead">We sent a code to {{ new_user.email }}.</p>
+    <form class="panel" method="post">
+        {% csrf_token %}
+        {% include '_form_fields.html' %}
+        <button class="btn">Confirm</button>
+    </form>
+    <p>No email? <a href="{% url 'resend-code' new_user.pk %}">Send a new code</a></p>
+</div>
+{% endblock %}

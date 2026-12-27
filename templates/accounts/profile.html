@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="container section">
+    <div class="profile-head">
+        {% include '_avatar.html' with person=user size='avatar-big' %}
+        <div>
+            <h1>{{ user.username }}</h1>
+            {% if user.get_full_name %}<p class="lead">{{ user.get_full_name }}</p>{% endif %}
+            <a class="btn btn-small" href="{% url 'profile-edit' %}">Edit profile</a>
+        </div>
+    </div>
+
+    <dl class="facts">
+        <div><dt>My tours</dt><dd>{{ tours_count }}</dd></div>
+        <div><dt>My bookings</dt><dd>{{ bookings_count }}</dd></div>
+        <div><dt>My favorites</dt><dd>{{ favorites_count }}</dd></div>
+        <div><dt>Rating of my tours</dt><dd>{% if avg_rating %}{{ avg_rating|floatformat:1 }}{% else %}no reviews{% endif %}</dd></div>
+    </dl>
+
+    <div class="panel">
+        <p><b>Email:</b> {{ user.email }}</p>
+        <p><b>Phone:</b> {{ user.phone|default:'not added' }}</p>
+        <p><b>City:</b> {{ user.get_city_display|default:'not added' }}</p>
+        <p><b>About me:</b> {{ user.bio|default:'not added'|linebreaksbr }}</p>
+    </div>
+</div>
+{% endblock %}

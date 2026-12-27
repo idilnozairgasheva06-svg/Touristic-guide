@@ -1,0 +1,7 @@
+{# All fields of a form. non_field_errors are errors about the whole form #}
+{% for error in form.non_field_errors %}
+    <p class="message message-error">{{ error }}</p>
+{% endfor %}
+{% for field in form %}
+    {% include '_field.html' %}
+{% endfor %}

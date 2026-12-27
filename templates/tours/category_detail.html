@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}{{ category.name }}{% endblock %}
+{% block content %}
+<div class="container section">
+    <div class="section-head">
+        <h1>{{ category.name }}</h1>
+        <a href="{% url 'categories' %}">All categories</a>
+    </div>
+    <div class="grid">
+        {% for tour in tours %}
+            {% include 'tours/_card.html' %}
+        {% empty %}
+            <p class="empty">No upcoming tours in this category.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

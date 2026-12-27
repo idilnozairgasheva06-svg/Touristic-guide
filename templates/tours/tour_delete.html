@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Delete the tour{% endblock %}
+{% block content %}
+<div class="container section narrow">
+    <h1>Are you sure?</h1>
+    <div class="panel">
+        <p>You will delete <b>{{ tour.title }}</b> with all its bookings and reviews. You can't undo this.</p>
+        <form class="buttons" method="post">
+            {% csrf_token %}
+            <button class="btn btn-danger">Delete</button>
+            <a class="btn btn-light" href="{% url 'tour-detail' tour.pk %}">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
