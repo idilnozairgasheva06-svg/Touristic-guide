@@ -135,3 +135,33 @@ def password_reset_confirm(request, pk):
         form = NewPasswordForm(user=user)
 
     return render(request, 'accounts/password_reset_confirm.html', {'form': form})
+
+
+# ---------- Profile ----------
+
+@login_required
+def profile(request):
+    user = request.user
+    rating = Review.objects.filter(tour__guide=user).aggregate(avg=Avg('rating'))
+    context = {
+        'tours_count': user.tours.count(),
+        'bookings_count': user.bookings.count(),
+        'favorites_count': user.favorites.count(),
+        'avg_rating': rating['avg'],
+    }
+    return render(request, 'accounts/profile.html', context)
+
+
+@login_required
+def profile_edit(request):
+    if request.method == 'POST':
+        user = User.objects.get(pk=request.user.pk)
+        form = ProfileForm(request.POST, request.FILES, instance=user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Profile saved.')
+            return redirect('profile')
+    else:
+        form = ProfileForm(instance=request.user)
+
+    return render(request, 'accounts/profile_edit.html', {'form': form})

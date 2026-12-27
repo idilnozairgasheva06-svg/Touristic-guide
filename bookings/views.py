@@ -67,3 +67,39 @@ def booking_cancel(request, pk):
     booking.save()
     messages.success(request, 'Booking cancelled.')
     return redirect('my-bookings')
+
+# ---------- For guides ----------
+
+@login_required
+def guide_bookings(request):
+    bookings = (
+        Booking.objects.filter(tour__guide=request.user)
+        .select_related('tour', 'user')
+        .order_by('-created_at')
+    )
+
+    status = request.GET.get('status', '')
+    if status in ['pending', 'confirmed', 'cancelled']:
+        bookings = bookings.filter(status=status)
+    else:
+        status = ''
+
+    context = {'bookings': bookings, 'status': status, 'tabs': Booking.STATUS_CHOICES}
+    return render(request, 'bookings/guide_bookings.html', context)
+
+
+@require_POST
+@login_required
+def booking_status(request, pk):
+    booking = get_object_or_404(Booking, pk=pk, tour__guide=request.user, status='pending')
+
+    new_status = request.POST.get('status')
+    if new_status in ['confirmed', 'cancelled']:
+        booking.status = new_status
+        booking.save()
+        text = booking.get_status_display().lower()  # "confirmed" or "cancelled"
+        send_email(booking.user.email, 'Your TourGo booking', f'"{booking.tour.title}": your booking is {text}.')
+        messages.success(request, f'Booking {text}.')
+    else:
+        messages.error(request, 'Wrong status.')
+    return redirect('guide-bookings')
