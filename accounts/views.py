@@ -65,3 +65,30 @@ def resend_code(request, pk):
     else:
         messages.error(request, 'We could not send the email. Try again later.')
     return redirect('verify-code', pk=user.pk)
+
+def login_view(request):
+    next_url = request.POST.get('next') or request.GET.get('next', '')
+
+    if request.method == 'POST':
+        form = LoginForm(request.POST)
+        if form.is_valid():
+            login_text = form.cleaned_data['login']
+            password = form.cleaned_data['password']
+
+            user = authenticate(request, username=login_text, password=password)
+            if user is not None:
+                login(request, user)
+                if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                    return redirect(next_url)
+                return redirect('home')
+
+            user = find_user(login_text)
+            if user and not user.is_active and user.check_password(password):
+                messages.error(request, 'First confirm your email with the code.')
+                return redirect('verify-code', pk=user.pk)
+
+            form.add_error(None, 'Wrong email / username or password.')
+    else:
+        form = LoginForm()
+
+    return render(request, 'accounts/login.html', {'form': form, 'next': next_url})
