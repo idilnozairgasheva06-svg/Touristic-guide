@@ -165,3 +165,28 @@ def profile_edit(request):
         form = ProfileForm(instance=request.user)
 
     return render(request, 'accounts/profile_edit.html', {'form': form})
+
+# ---------- Public page of a guide ----------
+
+def guide_detail(request, pk):
+    guide = get_object_or_404(User, pk=pk)
+
+    reviews = Review.objects.filter(tour__guide=guide)
+    rating = reviews.aggregate(avg=Avg('rating'), count=Count('id'))
+    travelers = Booking.objects.filter(tour__guide=guide, status='confirmed').aggregate(total=Sum('people'))
+
+    upcoming_tours = (
+        guide.tours.filter(start_date__gte=date.today(), is_open=True)
+        .select_related('category', 'guide')
+        .order_by('start_date')
+    )
+
+    context = {
+        'guide': guide,
+        'tours_count': guide.tours.count(),
+        'travelers': travelers['total'] or 0,  # Sum gives None if there are no bookings
+        'rating': rating,
+        'upcoming_tours': upcoming_tours,
+        'last_reviews': reviews.select_related('author', 'tour').order_by('-created_at')[:5],
+    }
+    return render(request, 'accounts/guide_detail.html', context)
