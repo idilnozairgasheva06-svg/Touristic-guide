@@ -36,3 +36,23 @@ def register(request):
         form = RegisterForm()
 
     return render(request, 'accounts/register.html', {'form': form})
+
+
+def verify_code(request, pk):
+    user = get_object_or_404(User, pk=pk, is_active=False)
+
+    if request.method == 'POST':
+        form = CodeForm(request.POST)
+        if form.is_valid():
+            if is_code_right(user, form.cleaned_data['code']):
+                user.is_active = True
+                user.save()
+                user.codes.all().delete()  # one code works only one time
+                login(request, user)
+                messages.success(request, f'Welcome to TourGo, {user.username}!')
+                return redirect('home')
+            form.add_error('code', 'The code is wrong or too old.')
+    else:
+        form = CodeForm()
+
+    return render(request, 'accounts/verify_code.html', {'form': form, 'new_user': user})
