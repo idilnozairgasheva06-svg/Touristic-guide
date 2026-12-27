@@ -18,3 +18,21 @@ from .utils import is_code_right, send_code
 
 
 
+def register(request):
+    if request.method == 'POST':
+        form = RegisterForm(request.POST)
+        if form.is_valid():
+            # create_user() hashes the password. is_active=False: can't log in yet
+            user = User.objects.create_user(
+                username=form.cleaned_data['username'],
+                email=form.cleaned_data['email'],
+                password=form.cleaned_data['password1'],
+                is_active=False,
+            )
+            if not send_code(user, 'Confirm your email'):
+                messages.error(request, 'We could not send the email. Press "Send a new code" to try again.')
+            return redirect('verify-code', pk=user.pk)
+    else:
+        form = RegisterForm()
+
+    return render(request, 'accounts/register.html', {'form': form})
