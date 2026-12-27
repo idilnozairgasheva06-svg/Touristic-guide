@@ -92,3 +92,46 @@ def login_view(request):
         form = LoginForm()
 
     return render(request, 'accounts/login.html', {'form': form, 'next': next_url})
+
+
+@require_POST
+@login_required
+def logout_view(request):
+    logout(request)
+    return redirect('home')
+
+def password_reset(request):
+    if request.method == 'POST':
+        form = PasswordResetForm(request.POST)
+        if form.is_valid():
+            user = User.objects.filter(email__iexact=form.cleaned_data['email'], is_active=True).first()
+            if user is None:
+                form.add_error('email', 'There is no active user with this email.')
+            elif not send_code(user, 'Reset your password'):
+                form.add_error('email', 'We could not send the email. Try again later.')
+            else:
+                return redirect('password-reset-confirm', pk=user.pk)
+    else:
+        form = PasswordResetForm()
+
+    return render(request, 'accounts/password_reset.html', {'form': form})
+
+
+def password_reset_confirm(request, pk):
+    user = get_object_or_404(User, pk=pk, is_active=True)
+
+    if request.method == 'POST':
+        form = NewPasswordForm(request.POST, user=user)
+        if form.is_valid():
+            if is_code_right(user, form.cleaned_data['code']):
+                # set_password() hashes the password. Never write user.password = '...'
+                user.set_password(form.cleaned_data['password1'])
+                user.save()
+                user.codes.all().delete()
+                messages.success(request, 'The password is changed. Now log in.')
+                return redirect('login')
+            form.add_error('code', 'The code is wrong or too old.')
+    else:
+        form = NewPasswordForm(user=user)
+
+    return render(request, 'accounts/password_reset_confirm.html', {'form': form})
