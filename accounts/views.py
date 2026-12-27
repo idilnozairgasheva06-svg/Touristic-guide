@@ -56,3 +56,12 @@ def verify_code(request, pk):
         form = CodeForm()
 
     return render(request, 'accounts/verify_code.html', {'form': form, 'new_user': user})
+
+
+def resend_code(request, pk):
+    user = get_object_or_404(User, pk=pk, is_active=False)
+    if send_code(user, 'Confirm your email'):
+        messages.success(request, 'We sent a new code.')
+    else:
+        messages.error(request, 'We could not send the email. Try again later.')
+    return redirect('verify-code', pk=user.pk)
