@@ -8,7 +8,7 @@
         {% csrf_token %}
         {% include '_form_fields.html' %}
         <div class="buttons">
-            <button class="btn">{{ button }}</button>
+            <button class="btn">{{ button }}Save</button>
             <a class="btn btn-light" href="{% url 'my-tours' %}">Cancel</a>
         </div>
     </form>

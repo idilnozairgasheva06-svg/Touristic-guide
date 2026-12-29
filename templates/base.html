@@ -13,8 +13,6 @@
 <header class="navbar">
     <div class="container navbar-row">
         <a class="logo" href="{% url 'home' %}"><img src="{% static 'img/sun.svg' %}" alt="" width="38" height="38">TourGo</a>
-
-        <!-- The menu button for phones. A checkbox opens the menu, no JavaScript -->
         <input type="checkbox" id="menu-toggle" class="menu-toggle" aria-label="Open the menu">
         <label for="menu-toggle" class="menu-button">Menu</label>
 
@@ -46,7 +44,7 @@
     </div>
 </header>
 
-<!-- Messages from the views: messages.success(...), messages.error(...) -->
+
 {% if messages %}
     <div class="container messages">
         {% for message in messages %}

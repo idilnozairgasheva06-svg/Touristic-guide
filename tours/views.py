@@ -14,6 +14,10 @@ from bookings.models import Booking
 from .forms import ReviewForm, TourFilterForm, TourForm
 from .models import Category, Favorite, Review, Tour
 
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView, DetailView
+from django.urls import reverse_lazy
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+
 
 def get_upcoming_tours():
     """Open tours that start today or later. Many pages need them."""
@@ -32,14 +36,17 @@ def home(request):
     }
     return render(request, 'tours/home.html', context)
 
+# class TourListView(ListView):
+#     model=Tour
+#     def get_queryset(self):
+#         return Tour.objects.prefetch_related('Tour')
 
 def tour_list(request):
     tours = get_upcoming_tours()
     form = TourFilterForm(request.GET)
-    form.is_valid()  # after this line form.cleaned_data has all the good values
+    form.is_valid()  
     data = form.cleaned_data
 
-    # Every "if" makes the list smaller, so all filters work together
     if data.get('q'):
         tours = tours.filter(title__icontains=data['q'])
     if data.get('category'):
@@ -128,12 +135,12 @@ def get_tour_context(request, tour, booking_form=None, review_form=None):
 
 
 def tour_detail(request, pk):
-    # F('views') + 1 is counted inside the database.
-    # If two people open the page at the same moment, both views are counted
     Tour.objects.filter(pk=pk).update(views=F('views') + 1)
     tour = get_object_or_404(Tour.objects.select_related('category', 'guide'), pk=pk)
     return render(request, 'tours/tour_detail.html', get_tour_context(request, tour))
 
+# class TourDetailView(DetailView):
+#     model=Tour
 
 def categories(request):
     context = {
@@ -154,57 +161,31 @@ def category_detail(request, pk):
 
 # ---------- Create, update, delete ----------
 
-@login_required
-def tour_create(request):
-    if request.method == 'POST':
-        form = TourForm(request.POST, request.FILES)
-        if form.is_valid():
-            # commit=False: make the object, but don't save it yet.
-            # First I need to say who the guide is
-            tour = form.save(commit=False)
-            tour.guide = request.user
-            tour.save()
-            messages.success(request, 'Your tour is published.')
-            return redirect('tour-detail', pk=tour.pk)
-    else:
-        form = TourForm()
-
-    return render(request, 'tours/form.html', {'form': form, 'title': 'Create a tour', 'button': 'Publish tour'})
+class TourCreate(LoginRequiredMixin,CreateView):
+    model=Tour
+    fields=['title', 'description', 'category', 'city', 'days','price', 'seats','start_date', 'photo', 'guide']
+    success_url=reverse_lazy('tour-list')
 
 
-@login_required
-def tour_update(request, pk):
-    # guide=request.user: another user gets 404
-    tour = get_object_or_404(Tour, pk=pk, guide=request.user)
-
-    if request.method == 'POST':
-        form = TourForm(request.POST, request.FILES, instance=tour)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Changes saved.')
-            return redirect('tour-detail', pk=tour.pk)
-    else:
-        form = TourForm(instance=tour)
-
-    return render(request, 'tours/form.html', {'form': form, 'title': 'Edit the tour', 'button': 'Save changes'})
+class UpdateTour(LoginRequiredMixin,UpdateView):
+    model=Tour
+    fields=['title', 'description', 'category', 'city', 'days','price', 'seats','start_date', 'photo', 'guide']
+    success_url=reverse_lazy('tour-list')
 
 
-@login_required
-def tour_delete(request, pk):
-    tour = get_object_or_404(Tour, pk=pk, guide=request.user)
-    if request.method == 'POST':
-        tour.delete()
-        messages.success(request, 'Tour deleted.')
-        return redirect('my-tours')
-    # GET only shows the question "Are you sure?"
-    return render(request, 'tours/tour_delete.html', {'tour': tour})
+class DeleteTour(DeleteView):
+    model=Tour
+    success_url=reverse_lazy('tour-list')
+
+    def test_func(self):
+        return self.request.user.is_superuser
 
 
 @require_POST
 @login_required
 def tour_open(request, pk):
     tour = get_object_or_404(Tour, pk=pk, guide=request.user)
-    tour.is_open = not tour.is_open  # True -> False, False -> True
+    tour.is_open = not tour.is_open  
     tour.save()
     if tour.is_open:
         messages.success(request, 'Booking is open.')
@@ -219,8 +200,6 @@ def my_tours(request):
     stats = tours.aggregate(count=Count('id'), views=Sum('views'), avg_price=Avg('price'))
     travelers = Booking.objects.filter(tour__guide=request.user, status='confirmed').aggregate(total=Sum('people'))
 
-    # tour.seats_left() makes one query for EVERY card (N+1).
-    # annotate counts the booked seats of all tours in one query. ~Q means "not"
     tours = tours.select_related('category', 'guide').annotate(
         booked=Sum('bookings__people', filter=~Q(bookings__status='cancelled')),
     ).order_by('-start_date')
@@ -233,14 +212,12 @@ def my_tours(request):
 
 # ---------- Favorites ----------
 
-@login_required
-def favorites(request):
-    my_favorites = (
-        Favorite.objects.filter(user=request.user)
-        .select_related('tour', 'tour__category', 'tour__guide')
-        .order_by('-created_at')
-    )
-    return render(request, 'tours/favorites.html', {'favorites': my_favorites})
+class FavoritesView(LoginRequiredMixin, ListView):
+    model = Favorite
+    context_object_name = "favorites"
+
+    def get_queryset(self):
+        return (Favorite.objects.filter(user=self.request.user).select_related("tour"))
 
 
 @require_POST
@@ -324,7 +301,6 @@ def stats(request):
             tours_count=Count('tours'), avg_price=Avg('tours__price'),
         ).order_by('-tours_count'),
         'cities': cities,
-        # __gt=0: only users who have tours, only tours that have reviews
         'top_guides': User.objects.annotate(tours_count=Count('tours')).filter(
             tours_count__gt=0,
         ).order_by('-tours_count')[:5],

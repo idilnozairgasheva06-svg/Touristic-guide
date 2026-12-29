@@ -85,12 +85,7 @@ class ReviewForm(forms.ModelForm):
 
 
 class TourFilterForm(forms.Form):
-    """
-    The filters on the page "All tours". It is a GET form.
-    Two reasons to use a form here:
-    1. it checks the data: price_min=abc doesn't break the site
-    2. it keeps the values after the page reloads
-    """
+
     SORT_CHOICES = [
         ('start_date', 'Soonest'),
         ('price', 'Cheapest'),
